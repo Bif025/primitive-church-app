@@ -1,0 +1,6 @@
+{
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v1.2/Primitive_Church.apk",
+  "notes": "Version 1.2: cloud sync added (Settings - Cloud Sync) so data entries can be seen from anywhere, plus the in-app update checker."
+}

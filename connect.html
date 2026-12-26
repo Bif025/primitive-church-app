@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.gstatic.com; style-src 'unsafe-inline'; img-src data:; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Connect - The Primitive Church</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -64,9 +66,13 @@
       <p class="how">Scan. Type your <b>name</b> and <b>phone number</b>.<br>Tap <b>Connect</b>. We will add you.</p>
       <form id="connectForm" novalidate>
         <label for="name">Your name</label>
-        <input id="name" name="name" type="text" autocomplete="name" placeholder="Example: Mary Smith">
+        <input id="name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="Example: Mary Smith">
         <label for="phone">Your phone number</label>
-        <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Example: 555-123-4567">
+        <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="Example: 555-123-4567">
+        <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden">
+          <label for="website">Leave this empty</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
         <button class="connect-btn" id="connectBtn" type="submit">Connect</button>
       </form>
       <div class="msg error" id="errorBox" role="alert"></div>
@@ -95,6 +101,8 @@
   var notReadyBox = document.getElementById('notReadyBox');
   var dupBox = document.getElementById('dupBox');
   var sending = false;
+  var pageLoadedAt = Date.now();
+  var honeypot = document.getElementById('website');
 
   function showError(text) {
     errorBox.textContent = text;
@@ -110,6 +118,16 @@
     var d = String(p || '').replace(/\D/g, '');
     if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
     return d;
+  }
+  function sha256Hex(text) {
+    if (!(window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder)) {
+      return Promise.reject(new Error('sha256 unavailable'));
+    }
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function(buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function(b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+    });
   }
   function showDuplicate() {
     dupBox.textContent = DUPLICATE_MSG;
@@ -142,8 +160,16 @@
     var phone = String(phoneInput.value || '').trim();
     var digits = phone.replace(/\D/g, '');
 
-    if (!name) { showError('Please type your name.'); nameInput.focus(); return; }
-    if (digits.length < 7) { showError('Please type your phone number. Check the numbers and try again.'); phoneInput.focus(); return; }
+    if (honeypot && honeypot.value) {
+      // Bot trap: pretend success, write nothing.
+      document.getElementById('formBox').style.display = 'none';
+      document.getElementById('thanks').style.display = 'block';
+      return;
+    }
+    if (Date.now() - pageLoadedAt < 2500) { showError('Please wait a moment, then tap Connect again.'); return; }
+    if (!name || name.length < 2) { showError('Please type your name.'); nameInput.focus(); return; }
+    if (name.length > 80) { showError('That name is too long. Please shorten it and try again.'); nameInput.focus(); return; }
+    if (digits.length < 7 || phone.length > 25) { showError('Please type your phone number. Check the numbers and try again.'); phoneInput.focus(); return; }
 
     if (!FIREBASE_CONFIG) { notReadyBox.style.display = 'block'; return; }
 
@@ -158,35 +184,13 @@
       var db = window.firebase.firestore();
       var target = phoneDigits(phone);
 
-      // Duplicate check 1: members already in the church directory
-      // (the app's cloud state document).
-      var stateCheck = db.collection('primitiveChurch').doc('state').get().then(function(snap) {
-        if (!snap || snap.exists === false) return false;
-        var data = (typeof snap.data === 'function') ? snap.data() : null;
-        if (!data) return false;
-        var st = null;
-        if (data.stateJson) {
-          try { st = JSON.parse(data.stateJson); }
-          catch (e) { var err = new Error('check failed'); err.checkFailed = true; throw err; }
-        } else if (data.state) {
-          st = (typeof data.state === 'string') ? JSON.parse(data.state) : data.state;
-        }
-        var members = (st && st.members) || [];
-        return members.some(function(m) { return phoneDigits(m && m.phone) === target; });
-      });
-
-      // Duplicate check 2: people who just signed up and are still
-      // waiting to be added by the app.
-      var pendingCheck = db.collection('connectRequests').get().then(function(snap) {
-        var docs = (snap && snap.docs) || [];
-        return docs.some(function(doc) {
-          var d = (doc && typeof doc.data === 'function') ? (doc.data() || {}) : {};
-          return phoneDigits(d.phone) === target;
-        });
-      });
-
-      return Promise.all([stateCheck, pendingCheck]).then(function(res) {
-        if (res[0] || res[1]) {
+      // Duplicate check WITHOUT reading the church directory: look up a
+      // single hashed phone number in phoneIndex. This page never reads
+      // member data or other people's sign-ups.
+      return sha256Hex(target).then(function(hash) {
+        return db.collection('phoneIndex').doc(hash).get();
+      }).then(function(snap) {
+        if (snap && snap.exists) {
           var err = new Error('duplicate');
           err.duplicate = true;
           throw err;
@@ -200,11 +204,12 @@
           createdAt: createdAt,
           source: 'connect-barcode'
         });
-      }, function() {
+      }, function(err) {
+        if (err && err.duplicate) throw err;
         // Fail closed: if we could not check, do not submit.
-        var err = new Error('check failed');
-        err.checkFailed = true;
-        throw err;
+        var e2 = new Error('check failed');
+        e2.checkFailed = true;
+        throw e2;
       });
     }).then(function() {
       var first = name.split(' ')[0] || name;

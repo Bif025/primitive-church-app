@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v1.5/Primitive_Church.apk",
-  "notes": "Version 1.5: duplicate phone numbers are not allowed."
+  "versionCode": 7,
+  "versionName": "1.6",
+  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v1.6/Primitive_Church.apk",
+  "notes": "Version 1.6: security hardening"
 }

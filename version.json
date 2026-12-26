@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v1.6/Primitive_Church.apk",
-  "notes": "Version 1.6: security hardening"
+  "versionCode": 8,
+  "versionName": "1.7",
+  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v1.7/Primitive_Church.apk",
+  "notes": "Version 1.7: change your app password in Settings"
 }

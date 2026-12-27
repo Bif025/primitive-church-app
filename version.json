@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
-  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v1.9/Primitive_Church.apk",
-  "notes": "Version 1.9: print button fixed"
+  "versionCode": 11,
+  "versionName": "2.0",
+  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v2.0/Primitive_Church.apk",
+  "notes": "Version 2.0: Kids lesson prints on one white page"
 }

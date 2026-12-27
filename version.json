@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "2.0",
-  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v2.0/Primitive_Church.apk",
-  "notes": "Version 2.0: Kids lesson prints on one white page"
+  "versionCode": 12,
+  "versionName": "2.1",
+  "apkUrl": "https://github.com/Bif025/primitive-church-app/releases/download/v2.1/Primitive_Church.apk",
+  "notes": "Version 2.1: Add Member — manually or barcode"
 }
